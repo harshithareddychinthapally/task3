@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tic-Tac-Toe</title>
+    <title>Interactive Quiz Game</title>
     <style>
         /* CSS Styling */
         body {
@@ -22,250 +22,286 @@
             color: #61dafb;
         }
 
-        #game-container {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
+        #quiz-container {
+            background-color: #3a3f4b;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(97, 218, 251, 0.5);
+            width: 90%;
+            max-width: 600px;
         }
 
-        #status {
+        #question-box {
             margin-bottom: 20px;
+        }
+
+        #question {
             font-size: 1.5em;
+            margin-bottom: 20px;
             font-weight: bold;
         }
 
-        #board {
-            display: grid;
-            grid-template-columns: repeat(3, 100px);
-            grid-template-rows: repeat(3, 100px);
-            gap: 5px;
-            background-color: #000000;
-            padding: 5px;
-            border-radius: 10px;
-            box-shadow: 0 0 20px rgba(97, 218, 251, 0.5);
-        }
-
-        .cell {
-            width: 100px;
-            height: 100px;
-            background-color: #3a3f4b;
+        #answer-buttons {
             display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 3em;
-            cursor: pointer;
-            user-select: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn {
+            background-color: #555c69;
             color: #ffffff;
-            transition: background-color 0.2s;
-        }
-
-        .cell:hover {
-            background-color: #4a515c;
-        }
-
-        .cell.win {
-            background-color: #4CAF50; /* Green highlight for winning cells */
-        }
-
-        #reset-button {
-            margin-top: 30px;
-            padding: 10px 20px;
-            font-size: 1.2em;
+            border: none;
+            padding: 12px 20px;
+            text-align: left;
+            font-size: 1.1em;
             cursor: pointer;
+            border-radius: 5px;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .btn:hover:not([disabled]) {
+            background-color: #6a7482;
+            transform: translateY(-1px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn[disabled] {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .correct {
+            background-color: #4CAF50 !important; /* Green */
+            color: white;
+        }
+
+        .incorrect {
+            background-color: #f44336 !important; /* Red */
+            color: white;
+        }
+
+        #next-btn {
+            margin-top: 20px;
+            padding: 10px 20px;
+            font-size: 1.1em;
             background-color: #61dafb;
             color: #282c34;
             border: none;
             border-radius: 5px;
-            transition: background-color 0.2s;
+            cursor: pointer;
+            width: 100%;
+            display: none; /* Hidden until an answer is selected */
+        }
+        
+        #next-btn:hover {
+            background-color: #21a1f1;
         }
 
-        #reset-button:hover {
-            background-color: #21a1f1;
+        #result-screen {
+            display: none;
+            text-align: center;
+        }
+
+        #score-display {
+            font-size: 2em;
+            margin: 20px 0;
+            color: #61dafb;
+        }
+
+        #restart-btn {
+            padding: 10px 20px;
+            font-size: 1em;
+            background-color: #f44336;
+            color: #ffffff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
         }
     </style>
 </head>
 <body>
 
-    <h1>Tic-Tac-Toe</h1>
-    <div id="game-container">
-        <div id="status">Player X's Turn</div>
-        <div id="board">
-            <div class="cell" data-index="0"></div>
-            <div class="cell" data-index="1"></div>
-            <div class="cell" data-index="2"></div>
-            <div class="cell" data-index="3"></div>
-            <div class="cell" data-index="4"></div>
-            <div class="cell" data-index="5"></div>
-            <div class="cell" data-index="6"></div>
-            <div class="cell" data-index="7"></div>
-            <div class="cell" data-index="8"></div>
+    <h1>The Tech Quiz Challenge</h1>
+
+    <div id="quiz-container">
+        <div id="question-box">
+            <div id="question">Question Text Here</div>
+            <div id="answer-buttons">
+                </div>
+            <button id="next-btn">Next Question</button>
         </div>
-        <button id="reset-button">Restart Game</button>
+
+        <div id="result-screen">
+            <h2>Quiz Finished!</h2>
+            <div id="score-display">Your Score: 0 / 0</div>
+            <button id="restart-btn">Play Again</button>
+        </div>
     </div>
 
     <script>
         // JavaScript Game Logic
 
-        const cells = document.querySelectorAll('.cell');
-        const statusDisplay = document.getElementById('status');
-        const resetButton = document.getElementById('reset-button');
-
-        // Initial game state
-        let gameActive = true;
-        let currentPlayer = "X"; // X is the human player, O is the computer
-        let gameState = ["", "", "", "", "", "", "", "", ""]; // Tracks the board state
-
-        // All possible winning combinations (indexes of the gameState array)
-        const winningConditions = [
-            [0, 1, 2],
-            [3, 4, 5],
-            [6, 7, 8],
-            [0, 3, 6],
-            [1, 4, 7],
-            [2, 5, 8],
-            [0, 4, 8],
-            [2, 4, 6]
+        // --- Question Data ---
+        const quizQuestions = [
+            {
+                question: "What does HTML stand for?",
+                answers: [
+                    { text: "Hyper Text Markup Language", correct: true },
+                    { text: "High Tech Modern Language", correct: false },
+                    { text: "Hyperlink and Text Management", correct: false },
+                    { text: "Home Tool Markup Language", correct: false }
+                ]
+            },
+            {
+                question: "Which of the following is NOT a JavaScript framework?",
+                answers: [
+                    { text: "React", correct: false },
+                    { text: "Angular", correct: false },
+                    { text: "Vue", correct: false },
+                    { text: "Laravel", correct: true } // Laravel is a PHP framework
+                ]
+            },
+            {
+                question: "What is the correct way to declare a constant variable in JavaScript?",
+                answers: [
+                    { text: "let myVar = 10;", correct: false },
+                    { text: "var myVar = 10;", correct: false },
+                    { text: "const myVar = 10;", correct: true }
+                ]
+            },
+            {
+                question: "The 'C' in CSS stands for...",
+                answers: [
+                    { text: "Coding", correct: false },
+                    { text: "Cascading", correct: true },
+                    { text: "Creative", correct: false }
+                ]
+            }
         ];
 
-        // --- Core Game Functions ---
+        // --- DOM Elements ---
+        const questionElement = document.getElementById('question');
+        const answerButtonsElement = document.getElementById('answer-buttons');
+        const nextButton = document.getElementById('next-btn');
+        const quizBox = document.getElementById('question-box');
+        const resultScreen = document.getElementById('result-screen');
+        const scoreDisplay = document.getElementById('score-display');
+        const restartButton = document.getElementById('restart-btn');
+
+        // --- Game State Variables ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        // --- Core Functions ---
 
         /**
-         * Handles a move made by either the player or the computer.
-         * @param {number} clickedCellIndex - The index of the cell that was clicked/chosen.
+         * Resets the UI and starts displaying the quiz from the first question.
          */
-        function handleMove(clickedCellIndex) {
-            // 1. Check if the cell is already occupied or if the game is over
-            if (gameState[clickedCellIndex] !== "" || !gameActive) {
-                return;
-            }
-
-            // 2. Update the game state and the UI
-            gameState[clickedCellIndex] = currentPlayer;
-            cells[clickedCellIndex].innerHTML = currentPlayer;
-
-            // 3. Check for game result (Win or Draw)
-            handleResultValidation();
-
-            // 4. If the game is still active, switch player and, if it's the computer's turn, make its move
-            if (gameActive) {
-                handlePlayerChange();
-                if (currentPlayer === "O") {
-                    // Slight delay for computer move to make it look more natural
-                    setTimeout(handleComputerMove, 500); 
-                }
-            }
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            quizBox.style.display = 'block';
+            resultScreen.style.display = 'none';
+            showQuestion();
         }
 
         /**
-         * Checks if the current game state results in a Win or a Draw.
+         * Displays the current question and its answers.
          */
-        function handleResultValidation() {
-            let roundWon = false;
-            let winningCombo = [];
+        function showQuestion() {
+            // Reset state
+            nextButton.style.display = 'none';
+            resetState();
 
-            // Check all winning conditions
-            for (let i = 0; i < winningConditions.length; i++) {
-                const winCondition = winningConditions[i];
-                // Get the symbols in the three positions of the current winning condition
-                let a = gameState[winCondition[0]];
-                let b = gameState[winCondition[1]];
-                let c = gameState[winCondition[2]];
+            // Get current question data
+            let currentQuestion = quizQuestions[currentQuestionIndex];
+            let questionNo = currentQuestionIndex + 1;
+            questionElement.innerHTML = questionNo + ". " + currentQuestion.question;
 
-                // If all three are non-empty AND they are the same symbol (X or O)
-                if (a !== "" && a === b && b === c) {
-                    roundWon = true;
-                    winningCombo = winCondition;
-                    break;
-                }
-            }
-
-            if (roundWon) {
-                statusDisplay.innerHTML = `Player ${currentPlayer} Wins!`;
-                gameActive = false;
-                // Highlight the winning cells
-                winningCombo.forEach(index => {
-                    cells[index].classList.add('win');
-                });
-                return;
-            }
-
-            // Check for a Draw (No empty cells left)
-            let roundDraw = !gameState.includes("");
-            if (roundDraw) {
-                statusDisplay.innerHTML = `It's a Draw!`;
-                gameActive = false;
-                return;
-            }
-        }
-
-        /**
-         * Switches the current player.
-         */
-        function handlePlayerChange() {
-            currentPlayer = currentPlayer === "X" ? "O" : "X";
-            statusDisplay.innerHTML = `Player ${currentPlayer}'s Turn`;
-        }
-
-        /**
-         * Resets the game to its initial state.
-         */
-        function handleRestartGame() {
-            gameActive = true;
-            currentPlayer = "X";
-            gameState = ["", "", "", "", "", "", "", "", ""];
-            statusDisplay.innerHTML = `Player ${currentPlayer}'s Turn`;
-            
-            // Clear the board and remove win highlights
-            cells.forEach(cell => {
-                cell.innerHTML = "";
-                cell.classList.remove('win');
-            });
-        }
-
-        // --- Computer AI Logic (Basic Random Move) ---
-
-        /**
-         * Finds and executes a move for the computer (Player O).
-         */
-        function handleComputerMove() {
-            if (!gameActive || currentPlayer !== "O") {
-                return;
-            }
-
-            const availableMoves = [];
-            // Find all empty cells
-            gameState.forEach((cell, index) => {
-                if (cell === "") {
-                    availableMoves.push(index);
-                }
-            });
-
-            if (availableMoves.length > 0) {
-                // Choose a random move from the available moves
-                const randomIndex = Math.floor(Math.random() * availableMoves.length);
-                const computerMoveIndex = availableMoves[randomIndex];
+            // Create buttons for each answer
+            currentQuestion.answers.forEach(answer => {
+                const button = document.createElement('button');
+                button.innerHTML = answer.text;
+                button.classList.add('btn');
                 
-                // Make the move
-                handleMove(computerMoveIndex);
+                // Add the correct/incorrect data to the button
+                if (answer.correct) {
+                    button.dataset.correct = answer.correct;
+                }
+                
+                button.addEventListener('click', selectAnswer);
+                answerButtonsElement.appendChild(button);
+            });
+        }
+
+        /**
+         * Removes previous answer buttons and any styling.
+         */
+        function resetState() {
+            while (answerButtonsElement.firstChild) {
+                answerButtonsElement.removeChild(answerButtonsElement.firstChild);
             }
+        }
+
+        /**
+         * Handles the user's selection of an answer.
+         * @param {Event} e - The click event.
+         */
+        function selectAnswer(e) {
+            const selectedBtn = e.target;
+            const isCorrect = selectedBtn.dataset.correct === "true";
+
+            // 1. Check answer and update score/UI
+            if (isCorrect) {
+                score++;
+                selectedBtn.classList.add('correct');
+            } else {
+                selectedBtn.classList.add('incorrect');
+            }
+
+            // 2. Disable all buttons and show the correct answer
+            Array.from(answerButtonsElement.children).forEach(button => {
+                if (button.dataset.correct === "true") {
+                    button.classList.add('correct');
+                }
+                button.disabled = true; // Disable all buttons after one selection
+            });
+
+            // 3. Show the Next/Finish button
+            nextButton.innerHTML = (currentQuestionIndex < quizQuestions.length - 1) ? "Next" : "Finish Quiz";
+            nextButton.style.display = 'block';
+        }
+
+        /**
+         * Advances the quiz to the next question or shows the results.
+         */
+        function handleNextButton() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizQuestions.length) {
+                showQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        /**
+         * Displays the final score screen.
+         */
+        function showResult() {
+            quizBox.style.display = 'none';
+            resultScreen.style.display = 'block';
+            scoreDisplay.innerHTML = `Your Score: ${score} / ${quizQuestions.length}`;
         }
 
         // --- Event Listeners ---
+        nextButton.addEventListener('click', handleNextButton);
+        restartButton.addEventListener('click', startQuiz);
 
-        // Add click listener to each cell
-        cells.forEach(cell => {
-            cell.addEventListener('click', function() {
-                // Only allow human player (X) to click and make a move
-                if (currentPlayer === "X") {
-                    const clickedCellIndex = parseInt(cell.getAttribute('data-index'));
-                    handleMove(clickedCellIndex);
-                }
-            });
-        });
-
-        // Add click listener to the reset button
-        resetButton.addEventListener('click', handleRestartGame);
-
+        // --- Initialize Quiz ---
+        startQuiz();
     </script>
 </body>
 </html>
